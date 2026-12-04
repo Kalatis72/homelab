@@ -1,3 +1,4 @@
+
 # homelab
 Homelab documentation to showcase developing skills in IT.
 
@@ -5,6 +6,8 @@ Homelab documentation to showcase developing skills in IT.
 A single-node Proxmox homelab I use to practice the day-to-day work of IT support: network segmentation, DNS and DHCP, remote access, file sharing, backups, and supporting real users (family and friends across western Canada). Everything here is something I run, break, and fix on a regular basis.
 
 Skills demonstrated: VLAN segmentation · DNS filtering · Remote access (VPN and reverse proxy) · SMB file shares · Linux administration · Service monitoring · Troubleshooting and documentation
+
+<img width="1570" height="1342" alt="homelab drawio" src="https://github.com/user-attachments/assets/4224c177-a2e0-4ca0-b563-ee75d1861347" />
 
 ## Hardware
 <ins> Proxmox Host Hardware </ins>
