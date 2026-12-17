@@ -1,6 +1,6 @@
 # Photo frame could not mount a Samba share  
 Dec 17th, 2026  
-Addresses below are placeholders: <frame-ip> is the frame and <container-ip> is the Samba container.
+Addresses below are placeholders: `<frame-ip>` is the frame and `<container-ip>` is the Samba container.
 
 **Symptom**
 
@@ -30,13 +30,13 @@ Then I used my desktop to attempt the samba connection to the container. I tried
 
 I compared the share definition with the folder. I thought maybe I messed something up while troubleshooting. I googled `NT_STATUS_BAD_NETWORK_NAME` over and over. I looked at other samba shares files and configurations I use across the homelab. Only then did I notice that I only access other smb shares with a share name not a file path.
 
-I opened my terminal and tried logging in from the desktop again. Only this time I tried `smbclient //<container-ip>/frame -U <account>` with the password. `cd /mnt`. success. `ls -la` returned my `photoframe` directory. Success.
+I opened my terminal and tried logging in from the desktop again. Only this time I tried `smbclient //<container-ip>/frame -U <account>` with the password. **Success.** `cd /mnt`. **Success.** `ls -la` returned my `photoframe` directory. **Success.**
 
 I corrected the directory permissions. Re-logged with the terminal. **Success.**
 
 I moved the device back to the IoT VLAN and re-enabled my firewall. Re-logged with the terminal. **Success.**
 
-Tested the effects of enabling/disabling `ntlm auth = yes`, `server min protocol = NT1`, and running `systemctl enable/disable --now nmbd`. Mostly failures. Only worked with all three enabled. 
+Tested the effects of enabling/disabling `ntlm auth = yes`, `server min protocol = NT1`, and running `systemctl enable/disable --now nmbd`. **Mostly failures.** I could only log in with all three enabled. 
 
 **Root cause**
 
