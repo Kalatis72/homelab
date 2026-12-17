@@ -7,7 +7,7 @@ A single-node Proxmox homelab I use to practice the day-to-day work of IT suppor
 
 Skills demonstrated: VLAN segmentation · DNS filtering · Remote access (VPN and reverse proxy) · SMB file shares · Linux administration · Service monitoring · Troubleshooting and documentation
 
-<img width="1777" height="1522" alt="homelab0-2" src="https://github.com/user-attachments/assets/de0fc534-90b1-4777-b20f-239866c0cee8" />
+<img width="1777" height="1522" alt="homelab0-3-blur" src="https://github.com/user-attachments/assets/059093e1-5284-4da1-8009-8902e8384e86" />
 
 ## Hardware
 <ins> Proxmox Host Hardware </ins>
