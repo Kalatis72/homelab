@@ -24,25 +24,29 @@ Skills demonstrated: VLAN segmentation · DNS filtering · Remote access (VPN an
 <ins> Network Hardware </ins>
 |  |  |
 |--|--|
-|**UniFI Cloud Gateway Ultra:**|Router, firewall, DHCP, inter-VLAN routing|
+|**UniFI Cloud Gateway Ultra:**|Router, firewall, DHCP, inter-VLAN routing, wireguard server|
 |**UniFi U7 Lite:**|Wi-Fi 7 access point with SSIDs mapped to VLANs|
 |**Linksys unmanaged switches**|Wired port expansion
 
 ## Network Design
 
+Generic IP addresses have been filled in.
+
 <ins>VLANs </ins>
-| VLAN | Purpose | notes |
-|--|--|--|
-| **Default** |Trusted devices, some services, and the Proxmox Host | Firewall rules: Access and return for IoT and DMZ
-| **IoT:** | Smart Devices | Firewall rules: Can be accessed by default only. IP specific rules allow media drive access.
-| **DMZ:** | Services reachable from outside via VPN | (see Remote Access below) Firewall rules: can be accessed by default only
-| **Guest:** | Internet only | 
+| VLAN | Subnet | Purpose | notes |
+|--|--|--|--|
+| **Default** | 10.1.1.0/26 | Trusted devices, some services, and the Proxmox Host | Firewall rules: Access and return for IoT and DMZ
+| **IoT:** | 10.1.1.160/27 | Smart Devices | Firewall rules: Can be accessed by default only. IP specific rules allow media drive access.
+| **DMZ:** | 10.1.1.64/27 | Services reachable from outside via VPN | (see Remote Access below) Firewall rules: can be accessed by default only
+| **Guest:** | 10.1.1.224/27 | Internet only | 
 
-**VLAN assignment:** Wireless devices reach VLANs with Wi-Fi SSIDs mapped to VLANs on the access point. Wired devices assigned by tagged traffic to a VLAN-aware Proxmox bridge. The Linksys switches are unmanaged and have no VLAN tagging function. 
+**VLAN assignment:** Wireless devices reach VLANs with Wi-Fi SSIDs mapped to VLANs on the access point. Wired devices assigned by tagged traffic to a VLAN-aware Proxmox bridge. The Linksys switch is unmanaged and has no VLAN tagging function. Network addresses 10.1.1.96/27, 10.1.1.128/27 and 10.1.1.192/27 are un-assigned and available for future use. 
 
-**Remote access:** Tailscale connects my own devices to internal services from anywhere. I also share one service (a game server) with a friends, which means I'm the support contact when their access breaks.
+**Remote access:** WireGuard connects my own devices to internal services from anywhere. I also share one service (a game server) with friends, which means I'm the support contact when their access breaks. Each user and device has their own split-tunnel wireguard config file.
 
-Previously services were public via cloudflared at a domain I own. Only recently (prompted by recent cybersecurity news) have services been accessible via VPN only. This VLAN still exists because I don't want to reconfigure everything until I decided how I want to access services in the future. 
+Previously, services were public via cloudflared at a domain I own. I only recently (prompted by recent cybersecurity news) removed the cloudflared service. I moved everything to Tailscale which was easy, but I still didn't like trusting a third party.
+
+Now the DMZ VLAN is currently accessible via WireGuard VPN only. This VLAN is still named DMZ for now, despite that not being the best name for it, because I don't want to reconfigure everything until I decide how I want to access services in the future. 
 
 ## DNS, reverse proxy, and TLS
 
@@ -58,15 +62,16 @@ Every service is reached by a name like `jellyfin.example.ca` over HTTPS instead
 
 ## Services
 
-All services run as LXC containers on Proxmox unless noted.
+All services run as LXC containers on Proxmox unless noted. Services blurred above are not named here. 
 
-**Media:** Jellyfin, Audiobookshelf, Navidrome, Kavita, Autocaliweb
-**Photos and documents:** Immich, Paperless-ngx
-**Household:** Mealie (meal planning, shopping lists), Glance (dashboard)
-**Utilities:** Alpine IT-tools, Ollama, Paperless-AI
-**Game hosting:** DiscoPanel
-**Networking:** Pi-hole, Nginx Proxy Manager
-**Desktop VM:** CachyOS daily driver with the RTX 5060 passed through
+**Media Access:** Jellyfin, Audiobookshelf, Navidrome, Kavita, Autocaliweb  
+**Media Metadata Management:** bazarr (subtitle files), Sonarr (TV series metadata), Radarr (Movie metadata), Lidarr (Music metadata)  
+**Photos and Documents:** Immich, Paperless-ngx  
+**Household:** Mealie (meal planning, shopping lists), Glance (dashboard)  
+**Utilities:** Alpine IT-tools, Ollama, Paperless-AI  
+**Game hosting:** DiscoPanel  
+**Networking:** Pi-hole, Nginx Proxy Manager, photoframe-smb (see troubleshooting)  
+**Desktop VM:** CachyOS daily driver with the RTX 5060 passed through  
 
 ## Storage
 
@@ -90,46 +95,10 @@ All services run as LXC containers on Proxmox unless noted.
 -   **Updates:** A weekly script snapshots each running container, then patches its operating system packages. Applications that aren't installed through the package manager, and the Proxmox host itself, are updated by hand after a backup check, because a kernel or app update can break GPU passthrough or an app's database. If an update goes wrong, I roll the container back to its pre-update snapshot or restore it from backup. The scripts are in scripts/.
 
 ----------
-## Troubleshooting log (work in progress)
-Real problems I've diagnosed in this lab. 
-### Everything Everywhere All at Once (got very very slow)
-**Symptom** 
-Some processes were incredibly slow. Not so slow that it was vital to fix. I have kids so I have to pick my battles sometimes. 
-- Booting VM or opening any application in the VM
-- Taking screenshots (30+ seconds or occasionally timed out)
-- Accessing services via browser or mobile app (unreachable at times)
-
-However, once the game server went live everything became unbearably slow.
-
-**Impact** 
-Myself and friends accessing game server. 
-
- **Diagnosis** 
- First I started with ensuring that the hypervisor had sufficient resources. I noticed: 
- - CPU usage rarely crossed over 2% (average hourly).
- - RAM usage rarely crossed over 10%. (average hourly excluding VM usage).
-
-I checked each containers RAM/CPU/Swap usage but nothing seemed insufficiently powered.
-I tried increasing RAM (from 8GB to 12GB) to the VM with no impact to performance.
-I tried shutting down various LXCs to try to measure an impact to performance. Shutting down the game server had the most impact but everything was still far slower than it should be given that the CPU and RAM were both under utilized.
-
-I noticed that the Proxmox summary was reporting spikes in IO delay, IO pressure stall, and memory pressure stall. At the time I had only recently learned about SMART and did not have old SMART reports to compare with. Running SMART scans taught me some interesting things but nothing stood out to me. 
-
- **Root cause**  
-It was a faulty SSD. 
-
-**Fix**  
-Given that everything seemed to have sufficient resources I decided that I would try cloning my SSD to a new drive and see what happens. I put a Clonezilla iso on my dedicated Ventoy USB. I then sacrificed an old laptops SSD and cloned the main drive. I then removed the old drive, put the new drive in its place and booted. 
-
-Booting off the new SSD immediately revealed that all problems were solved. Screenshots became instant. Game server stopped disconnecting users. Glance dashboard showed services responding in 1ms - 30ms rather than 1500ms - time out. 
-**Prevention** 
-Regular SMART scans and reports were scheduled with smartd.
-
-----------
 
 ## Lessons learned and next steps
 
--   **Lesson Learned:** If I could go back, I would plan my hard drive purchases to facilitate a RAID configuration with striping and mirroring. I added hard drives in what ever size as I needed them and partitioned without proper consideration years before I took the time to learn about RAID or file systems generally. I am sitting on 14TB of data at this point shuffling it around while I re-format drives is too large a task for right now. 
-- **Next Steps:** Switch off of Tailscale in favor of Wireguard or swtich back to cloudflared access.
-- **Next Steps:** Spin up a Windows Server with Active Directory and a Windows 11 client, a ticketing system (GLPI or Zammad), and documented backup-restore testing.
+-   **Lesson Learned:** If I could go back, I would plan my hard drive purchases to facilitate a RAID configuration with striping and mirroring. I added hard drives in what ever size as I needed them and partitioned without proper consideration years before I took the time to learn about RAID or file systems generally. I am sitting on 14TB of data at this point. Shuffling it around while I re-format drives is too large a task for right now. 
+- **Next Steps:** Spin up a Windows Server with Active Directory and a Windows 11 client and a ticketing system (GLPI or Zammad)
+- **Next Steps:** Document backup-restore testing.
 - **Next Steps:** Create a management VLAN to separate daily drivers from services. 
